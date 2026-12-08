@@ -184,7 +184,7 @@ async function load(password) {
   if (r.status === 404) throw new Error("nodata");
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const data = await decryptBlob(await r.json(), password);
-  state.jobs = (data.jobs || []).sort((a, b) => (b.found || "").localeCompare(a.found || ""));
+  state.jobs = (data.jobs || []).sort((a, b) => posted(b) - posted(a));
   state.updated = data.updated_at;
 }
 
@@ -215,6 +215,8 @@ function enter() {
 }
 
 const isNew = j => !statuses[j.id] && (!state.prevVisit || j.found > state.prevVisit);
+// Publication time (falls back to when the agent found it); used for sorting and "N hours ago"
+function posted(j) { return Date.parse(j.published || j.found || 0) || Date.parse(j.found || 0) || 0; }
 
 function buildFilters() {
   const sources = [...new Set(state.jobs.map(j => j.source.startsWith("Telegram") ? "Telegram" : j.source))].sort();
@@ -228,7 +230,7 @@ function buildFilters() {
 function matches(j) {
   const st = statuses[j.id];
   if (state.tab === "new" && !isNew(j)) return false;
-  if (state.tab === "all" && st === "hidden") return false;
+  if (state.tab === "all" && (st === "hidden" || st === "applied")) return false;
   if (["fav", "applied", "hidden"].includes(state.tab) && st !== state.tab) return false;
   const src = $("source").value;
   if (src && !(j.source === src || (src === "Telegram" && j.source.startsWith("Telegram")))) return false;
@@ -252,7 +254,7 @@ function card(j) {
   return `<article class="job ${isNew(j) ? "is-new" : ""} ${st === "applied" ? "applied" : ""}">
     <div class="job-top">
       <h3><a href="${esc(safeUrl(j.url))}" target="_blank" rel="noopener noreferrer">${esc(j.title)}</a></h3>
-      <span class="when" title="${esc(j.found)}">${ago(j.found)}</span>
+      <span class="when" title="${esc(j.published || j.found)}">${ago(new Date(posted(j)).toISOString())}</span>
     </div>
     <div class="sub">${esc([j.company, j.source].filter(Boolean).join(" · "))}</div>
     ${meta.length ? `<div class="meta">${meta.join("")}</div>` : ""}
@@ -288,7 +290,7 @@ function render() {
 
   $("tabs").innerHTML = TABS.map(([id, label]) => {
     const n = id === "new" ? state.jobs.filter(isNew).length
-      : id === "all" ? state.jobs.filter(j => statuses[j.id] !== "hidden").length
+      : id === "all" ? state.jobs.filter(j => !["hidden", "applied"].includes(statuses[j.id])).length
       : state.jobs.filter(j => statuses[j.id] === id).length;
     return `<button class="tab" role="tab" data-tab="${id}" aria-selected="${state.tab === id}">${label}<small>${n}</small></button>`;
   }).join("");

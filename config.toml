@@ -60,7 +60,7 @@ exclude_text_telegram = [
 exclude_anywhere = []
 
 # Reject if more than N years of experience is required.
-max_years = 3
+max_years = 2
 
 # Reject if C1/C2/Advanced/Fluent English is required.
 reject_english_above_b2 = true
@@ -91,7 +91,7 @@ other_cities = [
 [sources.djinni]
 enabled = true
 keywords = ["Python", "Node.js", "JavaScript", "React.js", "Fullstack"]
-exp_levels = ["no_exp", "1y", "2y", "3y"]
+exp_levels = ["no_exp", "1y", "2y"]
 
 [sources.dou]
 enabled = true

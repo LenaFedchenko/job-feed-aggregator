@@ -95,6 +95,14 @@ def main() -> int:
         )
         return 1
     meta_before = json.dumps(state.meta, sort_keys=True)
+
+    # The config may have become stricter: drop stored jobs above the experience limit
+    max_years = cfg["filters"]["max_years"]
+    kept = [j for j in state.jobs if j.get("exp_years") is None or j["exp_years"] <= max_years]
+    pruned = len(state.jobs) - len(kept)
+    state.jobs = kept
+    if pruned:
+        print(f"Removed {pruned} stored jobs above {max_years} years of experience")
     print(f"State: {len(state.jobs)} jobs, {len(state.seen)} seen" + (" (first run)" if state.is_new else ""))
 
     all_jobs, failed = collect(cfg)
@@ -158,7 +166,7 @@ def main() -> int:
     if args.dry_run:
         return 0
     meta_changed = json.dumps(state.meta, sort_keys=True) != meta_before
-    if not state.is_new and not fresh and len(state.seen) == seen_before and not meta_changed:
+    if not state.is_new and not fresh and len(state.seen) == seen_before and not meta_changed and not pruned:
         print("Nothing new, state unchanged")
         return 0
 

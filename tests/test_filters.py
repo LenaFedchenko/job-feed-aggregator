@@ -139,3 +139,9 @@ def test_telegram_first_line_parsing():
     assert parse_first_line("FRONTEND ENGINEER | REMOTE GLOBAL| PAYPAL #remote https://teletype.in/x") == (
         "FRONTEND ENGINEER", "REMOTE GLOBAL", "PAYPAL",
     )
+
+
+def test_experience_limit_two_years():
+    assert CFG["filters"]["max_years"] == 2
+    assert full_filter(job("Python Developer", "Remote. 2+ years of commercial experience"), CFG) is None
+    assert full_filter(job("Python Developer", "Remote. 3+ years of commercial experience"), CFG)
