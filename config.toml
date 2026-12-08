@@ -1,0 +1,125 @@
+# Example configuration. All values below are just a demo profile; edit them to experiment.
+# Matching is case-insensitive.
+
+[stacks]
+# A job matches if it mentions a word from at least one group.
+# The group name is used as a tag in notifications and on the dashboard.
+python = ["python", "django", "fastapi", "flask"]
+node = ["node.js", "nodejs", "node js", "nestjs", "nest.js", "express.js"]
+react = ["react", "react.js", "reactjs", "next.js", "nextjs", "react native"]
+# Generic words ("Frontend Developer" without a framework).
+# Such jobs pass only if they don't mention another framework (see other_frontend).
+frontend = ["frontend", "front-end", "front end", "фронтенд", "фронт-енд", "javascript", "typescript"]
+
+[filters]
+# If the title has no stack word ("Software Engineer"), it must contain one of these (prefix match).
+# Otherwise a "Business Analyst" with "python" somewhere in the body would slip through.
+dev_roles = [
+  "develop", "engineer", "розробник", "разработчик", "програміст", "программист", "інженер-програміст",
+  "fullstack", "full-stack", "full stack", "backend", "back-end", "back end", "frontend", "front-end",
+  "software", "dev", "coder", "web",
+]
+
+# Frontend frameworks to skip when React is not mentioned.
+other_frontend = ["vue", "angular", "svelte"]
+
+# Reject a job if its TITLE contains one of these (whole words: "java" won't hit "javascript").
+exclude_title = [
+  "senior", "sr", "sr.", "lead", "teamlead", "team lead", "tech lead", "head", "principal",
+  "провідний", "головний", "ведущий", "главный", "керівник", "руководитель",
+  "architect", "staff", "director", "cto",
+  "manager", "recruiter", "sales", "designer", "marketing", "smm",
+  "qa", "aqa", "tester", "test automation", "devops", "sre", "support", "підтримки",
+  "teacher", "викладач", "преподаватель", "ментор", "mentor", "тренер",
+  "data scientist", "data engineer", "data analyst", "ml", "ml engineer", "machine learning",
+  "машинного навчання", "машинного обучения", "computer vision", "mlops",
+]
+
+# Other technologies in the title. They reject only if no stack word is present:
+# "PHP or React" stays, "PHP Developer" goes.
+exclude_title_tech = [
+  "java", "php", "laravel", "symfony", "wordpress", ".net", "c#", "c++", "golang", "go", "ruby",
+  "rails", "ios", "android", "flutter", "kotlin", "swift", "unity", "1c", "1с", "odoo",
+  "salesforce", "embedded",
+]
+
+# Telegram: skip posts that start with these phrases (freelancer ads, candidate CVs, RU market).
+exclude_text_telegram = [
+  "пропоную допомогу", "пропоную послуги", "послуги програміста", "допоможу створити", "допоможу з",
+  "предлагаю услуги", "предлагаю помощь", "помогу создать", "услуги программиста",
+  "шукаю роботу", "ищу работу", "#резюме", "#cv", "#шукаю", "#ищу", "резюме ", "₽", "руб.", "рублей",
+  # candidates advertising themselves
+  "розробляю", "беру разові", "беру проєкти", "беру проекты", "в активному пошуку", "в активном поиске",
+  "відкрита до нових пропозицій", "відкритий до нових пропозицій", "открыт к предложениям", "открыта к предложениям",
+  "open to work", "#opentowork", "looking for a job", "looking for new opportunities",
+  "я python", "я backend", "я frontend", "я front-end", "я fullstack", "я full-stack", "я node", "я react",
+  "я розробник", "я програміст", "я разработчик", "я программист", "i am a developer", "i'm a developer",
+]
+
+# Stop words checked in the title AND company name (e.g. to hide specific companies).
+exclude_anywhere = []
+
+# Reject if more than N years of experience is required.
+max_years = 3
+
+# Reject if C1/C2/Advanced/Fluent English is required.
+reject_english_above_b2 = true
+
+[location]
+# Remote is always fine; office/hybrid only in these cities.
+# Use word stems: "дніпр" matches both "Дніпро" and "у Дніпрі".
+allowed_cities = ["дніпр", "днепр", "dnipro", "dnepr"]
+remote_words = [
+  "remote", "віддалено", "віддалена", "дистанційн", "удаленн", "удалённ", "дистанцион",
+  "work from home", "telecommute", "full remote",
+]
+# Reject if one of these is mentioned and the job is not remote.
+# Jobs with no location at all are kept.
+other_cities = [
+  "київ", "києв", "киев", "kyiv", "kiev", "львів", "львов", "lviv", "харків", "харков", "харьков", "kharkiv",
+  "одес", "odesa", "odessa", "запоріжжя", "запорожье", "zaporizhzhia",
+  "вінниця", "винница", "vinnytsia", "івано-франківськ", "ivano-frankivsk", "тернопіль", "ternopil",
+  "чернівці", "chernivtsi", "ужгород", "uzhhorod", "луцьк", "lutsk", "рівне", "rivne",
+  "полтава", "poltava", "житомир", "zhytomyr", "черкаси", "cherkasy", "суми", "sumy",
+  "чернігів", "chernihiv", "хмельницький", "khmelnytskyi", "миколаїв", "mykolaiv",
+  "кривий ріг", "kryvyi rih", "за кордоном", "abroad", "relocation", "релокац",
+  "warsaw", "варшава", "krakow", "kraków", "wroclaw", "poland", "польща", "berlin", "germany",
+  "london", "prague", "praha", "lisbon", "cyprus", "кіпр", "limassol",
+  "москва", "moscow", "санкт-петербург", "спб", "минск", "minsk", "алматы", "ташкент",
+]
+
+[sources.djinni]
+enabled = true
+keywords = ["Python", "Node.js", "JavaScript", "React.js", "Fullstack"]
+exp_levels = ["no_exp", "1y", "2y", "3y"]
+
+[sources.dou]
+enabled = true
+categories = ["Python", "Node.js", "Front End", "JavaScript"]
+exp = ["0-1", "1-3"]
+
+[sources.telegram]
+enabled = true
+# Public channel usernames (from t.me/<username>). Group chats and invite-only channels won't work.
+channels = [
+  "Job_IT_Junior",
+  "E_Jobs_IT_and_Digital",
+  "itua_python",
+  "wwjobs",
+  "Remoteit",
+]
+
+[sources.companies]
+# Company job boards via public ATS APIs. The slug is the last part of the board URL:
+#   jobs.lever.co/<slug>  ·  boards.greenhouse.io/<slug>  ·  jobs.ashbyhq.com/<slug>
+enabled = true
+lever = ["eleks", "ajax", "kyivstar", "provectus"]
+greenhouse = ["nix"]
+ashby = ["preply", "solidgate", "boosters"]
+names = { eleks = "ELEKS", ajax = "Ajax Systems", kyivstar = "Kyivstar", provectus = "Provectus", nix = "N-iX", preply = "Preply", solidgate = "Solidgate", boosters = "Boosters" }
+
+[storage]
+# How many days to keep jobs on the dashboard.
+keep_days = 30
+# Max notifications per run; the rest only go to the dashboard.
+max_notifications_per_run = 15
