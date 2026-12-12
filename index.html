@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Вакансии</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💼</text></svg>">
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --text: #16181d; --muted: #646b78; --line: #e3e6eb;
+    --accent: #2f6fed; --accent-soft: #e8efff; --good: #18864b; --good-soft: #e3f5ea;
+    --warn: #b7791f; --warn-soft: #fdf3e1; --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115; --card: #171a21; --text: #e8eaee; --muted: #9098a6; --line: #262b35;
+      --accent: #6b9bff; --accent-soft: #1c2740; --good: #4cc784; --good-soft: #15291f;
+      --warn: #e2b04a; --warn-soft: #2d2414;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  button, input, select { font: inherit; color: inherit; }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* Экран входа */
+  #lock { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+  #lock form { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 28px; width: min(360px, 100%); display: grid; gap: 14px; }
+  #lock h1 { margin: 0; font-size: 20px; }
+  #lock p { margin: 0; color: var(--muted); font-size: 14px; }
+  .input { width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .btn { padding: 10px 14px; border-radius: 8px; border: 0; background: var(--accent); color: #fff; cursor: pointer; font-weight: 600; }
+  .btn:disabled { opacity: .6; cursor: wait; }
+  .err { color: #d64545; font-size: 14px; min-height: 1em; }
+  label.check { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); }
+
+  /* Приложение */
+  #app { display: none; max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  header h1 { margin: 0; font-size: 24px; }
+  .updated { color: var(--muted); font-size: 13px; }
+  .linkbtn { background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0; font-size: 13px; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 18px 0; }
+  .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+  .stat b { display: block; font-size: 22px; font-variant-numeric: tabular-nums; }
+  .stat span { color: var(--muted); font-size: 13px; }
+  @media (max-width: 560px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 14px; overflow-x: auto; }
+  .tab { background: none; border: 0; padding: 8px 12px; cursor: pointer; color: var(--muted);
+    border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; }
+  .tab[aria-selected="true"] { color: var(--text); border-color: var(--accent); font-weight: 600; }
+  .tab small { color: var(--muted); font-weight: 400; margin-left: 4px; }
+
+  .filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+  .filters .input { flex: 1 1 220px; width: auto; }
+  .filters select { padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+  .chip { border: 1px solid var(--line); background: var(--card); border-radius: 999px; padding: 6px 12px;
+    cursor: pointer; font-size: 13px; }
+  .chip[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+
+  .list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .job, .stat { min-width: 0; overflow-wrap: anywhere; }
+  .job { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px;
+    display: grid; gap: 6px; }
+  .job.is-new { border-left: 3px solid var(--accent); }
+  .job.applied { opacity: .75; }
+  .job-top { display: flex; justify-content: space-between; gap: 12px; align-items: start; }
+  .job h3 { margin: 0; font-size: 16px; line-height: 1.35; }
+  .when { color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .sub { color: var(--muted); font-size: 14px; }
+  .meta { display: flex; gap: 6px; flex-wrap: wrap; }
+  .pill { font-size: 12px; padding: 2px 8px; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); }
+  .pill.remote { background: var(--good-soft); color: var(--good); border-color: transparent; }
+  .pill.tag { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+  .pill.new { background: var(--accent); color: #fff; border-color: transparent; }
+  .snippet { color: var(--muted); font-size: 13.5px; margin: 2px 0 0; }
+  details.reqs { font-size: 13.5px; }
+  details.reqs summary { cursor: pointer; color: var(--text); font-weight: 600; list-style: none; }
+  details.reqs summary::-webkit-details-marker { display: none; }
+  details.reqs summary::before { content: "▸ "; color: var(--muted); }
+  details.reqs[open] summary::before { content: "▾ "; }
+  details.reqs ul { margin: 6px 0 0; padding-left: 20px; color: var(--muted); }
+  details.reqs li { margin: 2px 0; }
+  .apply { display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px; border-radius: 7px;
+    background: var(--accent); color: #fff !important; font-size: 13px; font-weight: 600; text-decoration: none !important; }
+  .apply:hover { filter: brightness(1.08); }
+  .actions .spacer { flex: 1; }
+  .actions { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+  .act { border: 1px solid var(--line); background: none; border-radius: 7px; padding: 4px 10px; cursor: pointer; font-size: 13px; color: var(--muted); }
+  .act:hover { color: var(--text); border-color: var(--muted); }
+  .act.on { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+  .act.on.good { color: var(--good); border-color: var(--good); background: var(--good-soft); }
+  .empty { text-align: center; color: var(--muted); padding: 48px 16px; background: var(--card);
+    border: 1px dashed var(--line); border-radius: var(--radius); }
+</style>
+</head>
+<body>
+
+<div id="lock">
+  <form id="login">
+    <h1>💼 Вакансии</h1>
+    <p>Данные зашифрованы. Введи пароль дашборда.</p>
+    <input class="input" id="pw" type="password" placeholder="Пароль" autocomplete="current-password" required autofocus>
+    <label class="check"><input type="checkbox" id="remember"> Запомнить на этом устройстве</label>
+    <button class="btn" id="go">Открыть</button>
+    <div class="err" id="err"></div>
+  </form>
+</div>
+
+<div id="app">
+  <header>
+    <h1>Вакансии</h1>
+    <div class="updated"><span id="updated"></span> ·
+      <button class="linkbtn" id="refresh">обновить</button> ·
+      <button class="linkbtn" id="logout">выйти</button></div>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><b id="s-new">0</b><span>новых с прошлого раза</span></div>
+    <div class="stat"><b id="s-week">0</b><span>за 7 дней</span></div>
+    <div class="stat"><b id="s-fav">0</b><span>интересных</span></div>
+    <div class="stat"><b id="s-applied">0</b><span>откликов</span></div>
+  </div>
+
+  <div class="tabs" role="tablist" id="tabs"></div>
+
+  <div class="filters">
+    <input class="input" id="q" type="search" placeholder="Поиск: компания, слово из описания…">
+    <select id="source"><option value="">Все источники</option></select>
+    <button class="chip" id="remoteOnly" aria-pressed="false">Только удалёнка</button>
+    <span id="tagChips" style="display:contents"></span>
+  </div>
+
+  <div class="list" id="list"></div>
+</div>
+
+<script>
+// <decrypt> same format as agent/store.py: PBKDF2-SHA256 -> AES-256-GCM -> gzip(JSON)
+async function decryptBlob(blob, password) {
+  const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt: b64(blob.salt), iterations: blob.iter, hash: "SHA-256" },
+    base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(blob.iv) }, key, b64(blob.data));
+  const stream = new Blob([plain]).stream().pipeThrough(new DecompressionStream("gzip"));
+  return JSON.parse(await new Response(stream).text());
+}
+// </decrypt>
+
+const $ = id => document.getElementById(id);
+const LS = { pw: "jobs.pw", status: "jobs.status", lastVisit: "jobs.lastVisit" };
+const state = { jobs: [], updated: "", tab: "new", tags: new Set(), remoteOnly: false, prevVisit: "" };
+let statuses = JSON.parse(localStorage.getItem(LS.status) || "{}"); // id -> "fav" | "applied" | "hidden"
+
+const TABS = [
+  ["new", "Новые"], ["all", "Все"], ["fav", "★ Интересные"], ["applied", "✓ Отклики"], ["hidden", "Скрытые"],
+];
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function safeUrl(u) { return /^https?:\/\//i.test(u || "") ? u : "#"; }
+function ago(iso) {
+  if (!iso) return "";
+  const m = Math.round((Date.now() - new Date(iso)) / 60000);
+  if (m < 1) return "только что";
+  if (m < 60) return `${m} мин назад`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `${h} ч назад`;
+  const d = Math.round(h / 24);
+  return d === 1 ? "вчера" : `${d} дн назад`;
+}
+
+async function load(password) {
+  const r = await fetch(`data.enc?t=${Date.now()}`, { cache: "no-store" });
+  if (r.status === 404) throw new Error("nodata");
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const data = await decryptBlob(await r.json(), password);
+  state.jobs = (data.jobs || []).sort((a, b) => posted(b) - posted(a));
+  state.updated = data.updated_at;
+}
+
+$("login").addEventListener("submit", async e => {
+  e.preventDefault();
+  const pw = $("pw").value;
+  $("go").disabled = true; $("err").textContent = "";
+  try {
+    await load(pw);
+    if ($("remember").checked) localStorage.setItem(LS.pw, pw);
+    sessionStorage.setItem(LS.pw, pw);
+    enter();
+  } catch (err) {
+    $("err").textContent = err.message === "nodata"
+      ? "Данных пока нет: агент ещё ни разу не отработал."
+      : err.name === "OperationError" ? "Неверный пароль." : `Ошибка: ${err.message}`;
+  } finally { $("go").disabled = false; }
+});
+
+function enter() {
+  state.prevVisit = localStorage.getItem(LS.lastVisit) || "";
+  localStorage.setItem(LS.lastVisit, new Date().toISOString());
+  if (!state.jobs.some(isNew)) state.tab = "all";
+  $("lock").style.display = "none";
+  $("app").style.display = "block";
+  buildFilters();
+  render();
+}
+
+const isNew = j => !statuses[j.id] && (!state.prevVisit || j.found > state.prevVisit);
+// Publication time (falls back to when the agent found it); used for sorting and "N hours ago"
+function posted(j) { return Date.parse(j.published || j.found || 0) || Date.parse(j.found || 0) || 0; }
+
+function buildFilters() {
+  const sources = [...new Set(state.jobs.map(j => j.source.startsWith("Telegram") ? "Telegram" : j.source))].sort();
+  $("source").innerHTML = '<option value="">Все источники</option>' +
+    sources.map(s => `<option>${esc(s)}</option>`).join("");
+  const tags = [...new Set(state.jobs.flatMap(j => j.tags || []))].sort();
+  $("tagChips").innerHTML = tags.map(t =>
+    `<button class="chip" data-tag="${esc(t)}" aria-pressed="${state.tags.has(t)}">#${esc(t)}</button>`).join("");
+}
+
+function matches(j) {
+  const st = statuses[j.id];
+  if (state.tab === "new" && !isNew(j)) return false;
+  if (state.tab === "all" && (st === "hidden" || st === "applied")) return false;
+  if (["fav", "applied", "hidden"].includes(state.tab) && st !== state.tab) return false;
+  const src = $("source").value;
+  if (src && !(j.source === src || (src === "Telegram" && j.source.startsWith("Telegram")))) return false;
+  if (state.remoteOnly && !j.remote) return false;
+  if (state.tags.size && !(j.tags || []).some(t => state.tags.has(t))) return false;
+  const q = $("q").value.trim().toLowerCase();
+  if (q && ![j.title, j.company, j.summary || j.snippet, (j.requirements || []).join(" "), j.location]
+    .join(" ").toLowerCase().includes(q)) return false;
+  return true;
+}
+
+function card(j) {
+  const st = statuses[j.id];
+  const meta = [];
+  if (isNew(j)) meta.push('<span class="pill new">новая</span>');
+  if (j.remote) meta.push('<span class="pill remote">Удалённо</span>');
+  else if (j.location) meta.push(`<span class="pill">📍 ${esc(j.location)}</span>`);
+  if (j.salary) meta.push(`<span class="pill">💰 ${esc(j.salary)}</span>`);
+  if (j.exp_years != null) meta.push(`<span class="pill">опыт ${esc(j.exp_years)} г.</span>`);
+  (j.tags || []).forEach(t => meta.push(`<span class="pill tag">#${esc(t)}</span>`));
+  return `<article class="job ${isNew(j) ? "is-new" : ""} ${st === "applied" ? "applied" : ""}">
+    <div class="job-top">
+      <h3><a href="${esc(safeUrl(j.url))}" target="_blank" rel="noopener noreferrer">${esc(j.title)}</a></h3>
+      <span class="when" title="${esc(j.published || j.found)}">${ago(new Date(posted(j)).toISOString())}</span>
+    </div>
+    <div class="sub">${esc([j.company, j.source].filter(Boolean).join(" · "))}</div>
+    ${meta.length ? `<div class="meta">${meta.join("")}</div>` : ""}
+    ${(j.summary || j.snippet) ? `<p class="snippet">${esc(j.summary || j.snippet)}</p>` : ""}
+    ${(j.requirements || []).length ? `<details class="reqs"${isNew(j) ? " open" : ""}>
+      <summary>Требования (${j.requirements.length})</summary>
+      <ul>${j.requirements.map(r => `<li>${esc(r)}</li>`).join("")}</ul></details>` : ""}
+    <div class="actions">
+      ${applyLink(j)}
+      <span class="spacer"></span>
+      <button class="act ${st === "fav" ? "on" : ""}" data-id="${esc(j.id)}" data-s="fav">★ Интересно</button>
+      <button class="act good ${st === "applied" ? "on" : ""}" data-id="${esc(j.id)}" data-s="applied">✓ Отклик отправлен</button>
+      <button class="act ${st === "hidden" ? "on" : ""}" data-id="${esc(j.id)}" data-s="hidden">✕ Скрыть</button>
+    </div>
+  </article>`;
+}
+
+function applyLink(j) {
+  const a = j.apply_url || j.url;
+  if (a && a.startsWith("mailto:"))
+    return `<a class="apply" href="${esc(a)}">📨 Резюме на ${esc(a.slice(7))}</a>`;
+  return `<a class="apply" href="${esc(safeUrl(a))}" target="_blank" rel="noopener noreferrer">📨 ${a === j.url ? "Откликнуться" : "Отправить резюме"}</a>`;
+}
+
+function render() {
+  const weekAgo = new Date(Date.now() - 7 * 864e5).toISOString();
+  const count = s => Object.values(statuses).filter(v => v === s).length;
+  $("s-new").textContent = state.jobs.filter(isNew).length;
+  $("s-week").textContent = state.jobs.filter(j => j.found >= weekAgo).length;
+  $("s-fav").textContent = count("fav");
+  $("s-applied").textContent = count("applied");
+  $("updated").textContent = state.updated ? `обновлено ${ago(state.updated)}` : "";
+
+  $("tabs").innerHTML = TABS.map(([id, label]) => {
+    const n = id === "new" ? state.jobs.filter(isNew).length
+      : id === "all" ? state.jobs.filter(j => !["hidden", "applied"].includes(statuses[j.id])).length
+      : state.jobs.filter(j => statuses[j.id] === id).length;
+    return `<button class="tab" role="tab" data-tab="${id}" aria-selected="${state.tab === id}">${label}<small>${n}</small></button>`;
+  }).join("");
+
+  const shown = state.jobs.filter(matches);
+  $("list").innerHTML = shown.length ? shown.map(card).join("")
+    : `<div class="empty">${state.tab === "new" ? "Новых вакансий нет. Как только появятся, бот пришлёт их в Telegram." : "Ничего не найдено"}</div>`;
+}
+
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-tab],[data-tag],[data-s]");
+  if (!t) return;
+  if (t.dataset.tab) state.tab = t.dataset.tab;
+  if (t.dataset.tag) {
+    const on = t.getAttribute("aria-pressed") !== "true";
+    t.setAttribute("aria-pressed", on);
+    on ? state.tags.add(t.dataset.tag) : state.tags.delete(t.dataset.tag);
+  }
+  if (t.dataset.s) {
+    const { id, s } = t.dataset;
+    statuses[id] === s ? delete statuses[id] : (statuses[id] = s);
+    localStorage.setItem(LS.status, JSON.stringify(statuses));
+  }
+  render();
+});
+$("remoteOnly").addEventListener("click", e => {
+  state.remoteOnly = !state.remoteOnly;
+  e.currentTarget.setAttribute("aria-pressed", state.remoteOnly);
+  render();
+});
+$("q").addEventListener("input", render);
+$("source").addEventListener("change", render);
+async function refresh(silent) {
+  try { await load(sessionStorage.getItem(LS.pw) || localStorage.getItem(LS.pw)); buildFilters(); render(); }
+  catch (err) { if (!silent) alert("Не удалось обновить: " + err.message); }
+}
+$("refresh").addEventListener("click", () => refresh(false));
+$("logout").addEventListener("click", () => {
+  localStorage.removeItem(LS.pw); sessionStorage.removeItem(LS.pw); location.reload();
+});
+
+// Auto-login if the password is saved
+(async () => {
+  const pw = sessionStorage.getItem(LS.pw) || localStorage.getItem(LS.pw);
+  if (!pw) return;
+  try { await load(pw); enter(); } catch { localStorage.removeItem(LS.pw); }
+})();
+// Quietly refresh data every 5 minutes while the tab is open
+setInterval(() => { if ($("app").style.display === "block") refresh(true); }, 5 * 60 * 1000);
+</script>
+</body>
+</html>
