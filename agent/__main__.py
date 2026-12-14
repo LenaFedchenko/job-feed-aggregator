@@ -175,8 +175,8 @@ def main() -> int:
         # First run: don't flood the chat with everything that is already posted.
         notify.send(
             f"👋 Агент запущен. Уже сейчас нашёл <b>{len(fresh)}</b> подходящих вакансий, они на дашборде."
-            + (f'\n<a href="{dash}">Открыть дашборд</a>' if dash else "")
-            + "\nДальше буду присылать новые сразу, как появятся."
+            + "\nДальше буду присылать новые сразу, как появятся.",
+            [("📊 Открыть дашборд", dash)] if dash else None,
         )
     else:
         loud = [j for j in fresh if j.id not in silent]

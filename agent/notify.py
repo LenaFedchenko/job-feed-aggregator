@@ -1,6 +1,7 @@
 import html
 import os
 import time
+from urllib.parse import quote
 
 import requests
 
@@ -14,18 +15,19 @@ def _creds() -> tuple[str, str] | None:
     return (token, chat) if token and chat else None
 
 
-def send(text: str) -> None:
+def send(text: str, buttons: list[tuple[str, str]] | None = None) -> None:
+    """Send a message; buttons are (label, url) pairs shown under it in one row."""
     creds = _creds()
     if not creds:
-        print("  [telegram not configured, message]\n" + text + "\n")
+        extra = "".join(f"\n  [{label}] {url}" for label, url in buttons or [])
+        print("  [telegram not configured, message]\n" + text + extra + "\n")
         return
     token, chat = creds
+    payload = {"chat_id": chat, "text": text, "parse_mode": "HTML", "disable_web_page_preview": True}
+    if buttons:
+        payload["reply_markup"] = {"inline_keyboard": [[{"text": t, "url": u} for t, u in buttons]]}
     for attempt in range(3):
-        r = requests.post(
-            API.format(token=token, method="sendMessage"),
-            json={"chat_id": chat, "text": text, "parse_mode": "HTML", "disable_web_page_preview": True},
-            timeout=20,
-        )
+        r = requests.post(API.format(token=token, method="sendMessage"), json=payload, timeout=20)
         if r.status_code == 429:  # rate limited, Telegram says how long to wait
             time.sleep(r.json().get("parameters", {}).get("retry_after", 5))
             continue
@@ -33,8 +35,27 @@ def send(text: str) -> None:
         return
 
 
-def _link(url: str) -> str:
-    return html.escape(url, quote=True)
+def _is_web(url: str) -> bool:
+    return url.startswith(("https://", "http://"))
+
+
+def dashboard_link(dashboard_url: str, job_id: str = "") -> str:
+    """Dashboard URL; with a job id it opens the dashboard scrolled to that job."""
+    if not dashboard_url:
+        return ""
+    return dashboard_url + (f"#job={quote(job_id, safe='')}" if job_id else "")
+
+
+def job_buttons(job: Job, dashboard_url: str = "") -> list[tuple[str, str]]:
+    buttons = []
+    apply = job.apply_url or job.url
+    if _is_web(apply):
+        buttons.append(("📨 Откликнуться", apply))
+    if apply != job.url and _is_web(job.url):
+        buttons.append(("Вакансия", job.url))
+    if dash := dashboard_link(dashboard_url, job.id):
+        buttons.append(("📊 На дашборде", dash))
+    return buttons
 
 
 def format_job(job: Job) -> str:
@@ -60,23 +81,21 @@ def format_job(job: Job) -> str:
     if job.requirements:
         lines += ["", "<b>Требования:</b>"] + [f"• {e(r)}" for r in job.requirements[:6]]
 
-    links = [f'<a href="{_link(job.url)}">Вакансия</a>']
+    # Links live in the buttons; only an email address (not allowed in a button) stays in the text.
     apply = job.apply_url or job.url
     if apply.startswith("mailto:"):
-        links.append(f"📨 Резюме на {e(apply[7:])}")
-    elif apply != job.url:
-        links.append(f'<a href="{_link(apply)}">📨 Отправить резюме</a>')
-    else:
-        links[0] = f'<a href="{_link(job.url)}">📨 Открыть и откликнуться</a>'
-    lines += ["", " · ".join(links)]
+        lines += ["", f"📨 Резюме на {e(apply[7:])}"]
     return "\n".join(lines)
 
 
 def send_jobs(jobs: list[Job], limit: int, dashboard_url: str = "") -> None:
     for job in jobs[:limit]:
-        send(format_job(job))
+        send(format_job(job), job_buttons(job, dashboard_url))
         time.sleep(1.1)  # Telegram limit: about 1 message per second per chat
     rest = len(jobs) - limit
     if rest > 0:
-        link = f' — <a href="{html.escape(dashboard_url)}">дашборд</a>' if dashboard_url else " — смотри дашборд"
-        send(f"…и ещё {rest} новых вакансий{link}")
+        dash = dashboard_link(dashboard_url)
+        send(
+            f"…и ещё <b>{rest}</b> новых вакансий" + ("" if dash else " — смотри дашборд"),
+            [("📊 Открыть дашборд", dash)] if dash else None,
+        )
